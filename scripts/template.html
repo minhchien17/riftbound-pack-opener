@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rift Pack Opener</title>
+<meta name="claude:search" content="A Riftbound booster pack opening simulator. Pick any set, open one pack or whole booster boxes, flip cards one by one or open everything at once, with sound, foil effects and a collection tracker. Like a TCG pack opening game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0c14;--bg2:#121626;--ink:#eef1f8;--mute:#9aa3b8;--line:#262c44;--acc:#c9a24a;--acc2:#5b3c11;
+--C:#a3acbd;--U:#3fc28f;--R:#4c8dff;--E:#b46bff;--A:#ffd24a;--O:#ff7a3d;--S:#ff5fb0;--X:#ffffff;--N:#7f8aa3;--T:#7f8aa3;--NA:#5ee0ff}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:dark}
+body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%),var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;transition:background .6s}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.1}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600;transition:transform .12s,background .2s,border-color .2s}
+button:hover{border-color:var(--acc)}
+button:active{transform:scale(.97)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:linear-gradient(180deg,var(--acc),color-mix(in srgb,var(--acc) 60%,#000));border-color:transparent;color:#120d02;font-weight:800}
+button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--bg2))}
+button:disabled{opacity:.45;cursor:default}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-block:10px}
+.logo{display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo b{font-family:Cinzel,serif;font-size:22px;letter-spacing:.5px}
+.logo i{width:30px;height:30px;border:2px solid var(--acc);transform:rotate(45deg);display:block;border-radius:4px;box-shadow:0 0 14px var(--acc)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{padding:8px 14px}
+.ctl{display:flex;gap:8px;align-items:center}
+.ctl input[type=range]{width:90px;accent-color:var(--acc)}
+main{padding-block:24px 60px}
+.view{display:none}.view.act{display:block}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px}
+.set{position:relative;text-align:left;padding:0;overflow:hidden;border-radius:16px;min-height:200px;border:2px solid transparent;background:#000;display:flex;flex-direction:column;justify-content:flex-end}
+.set{background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--sc) 55%,#000),#05060b 75%);min-height:300px}
+.set img{position:absolute;left:50%;top:14px;height:72%;transform:translateX(-50%) rotate(-4deg);filter:drop-shadow(0 12px 20px #000c);transition:transform .4s}
+.set:hover img{transform:translateX(-50%) rotate(0) scale(1.05) translateY(-4px)}
+.set div{position:relative;padding:14px;background:linear-gradient(transparent,rgba(0,0,0,.92) 45%)}
+.set h3{font-size:22px;color:#fff}
+.set small{color:#cdd3e2;font-size:13px}
+.set.on{border-color:var(--sc);box-shadow:0 0 0 3px color-mix(in srgb,var(--sc) 35%,transparent),0 10px 40px color-mix(in srgb,var(--sc) 40%,transparent)}
+.panel{margin-top:22px;padding:18px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg2) 90%,transparent);display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.panel label{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:15px}
+.panel input[type=number]{width:84px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:16px}
+.go{margin-left:auto;font-size:18px;padding:12px 28px}
+.hint{color:var(--mute);font-size:14px;margin:10px 2px 0}
+/* stage */
+#stage{display:none}
+#stage.act{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.bar h2{font-size:26px;margin-right:auto}
+.bar .cnt{color:var(--mute);font-weight:600}
+.arena{position:relative;min-height:460px;display:grid;place-items:center;perspective:1400px}
+.pack{width:240px;aspect-ratio:382/640;position:relative;cursor:pointer;filter:drop-shadow(0 20px 40px rgba(0,0,0,.6));animation:float 3.2s ease-in-out infinite}
+.pack .top,.pack .body{position:absolute;left:0;right:0;overflow:hidden;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .6s}
+.pack .top{top:0;height:16%;clip-path:polygon(0 0,100% 0,100% 82%,92% 100%,84% 82%,76% 100%,68% 82%,60% 100%,52% 82%,44% 100%,36% 82%,28% 100%,20% 82%,12% 100%,4% 82%,0 100%)}
+.pack .body{top:14%;bottom:0;clip-path:polygon(0 4%,4% 0,12% 4%,20% 0,28% 4%,36% 0,44% 4%,52% 0,60% 4%,68% 0,76% 4%,84% 0,92% 4%,100% 0,100% 100%,0 100%)}
+.pack .top img,.pack .body img{position:absolute;left:0;width:100%;display:block;pointer-events:none;user-select:none}
+.pack .top img{top:0;height:625%}
+.pack .body img{top:-16.28%;height:116.28%}
+.pack .sheen{position:absolute;inset:0;z-index:2;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.45) 45%,transparent 60%);background-size:250% 100%;animation:sheen 3s linear infinite;mix-blend-mode:overlay;pointer-events:none}
+.pack.torn{animation:none;cursor:default}
+.pack.torn .top{transform:translate(40px,-140px) rotate(18deg);opacity:0}
+.pack.torn .body{transform:translateY(160px) scale(.9);opacity:0}
+.pack.shake{animation:shake .45s}
+.pack-tap{position:absolute;bottom:-46px;left:0;right:0;text-align:center;color:var(--mute);font-size:14px}
+@keyframes float{50%{transform:translateY(-10px) rotate(.6deg)}}
+@keyframes sheen{from{background-position:150% 0}to{background-position:-100% 0}}
+@keyframes shake{20%{transform:rotate(-3deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}}
+.deck{position:absolute;right:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--mute);font-size:13px}
+.deck .mini{width:48px;aspect-ratio:382/640;background:center/contain no-repeat;filter:drop-shadow(3px 3px 0 #000a) drop-shadow(3px 3px 0 #0006)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,128px),1fr));gap:12px;width:100%}
+.card{position:relative;aspect-ratio:744/1039;perspective:1000px;cursor:pointer;opacity:0;transform:translateY(-120px) scale(.4);transition:opacity .4s,transform .55s cubic-bezier(.2,.9,.25,1.15)}
+.card.in{opacity:1;transform:none}
+.card .in3{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.3,1)}
+.card.up .in3{transform:rotateY(180deg)}
+.card .face,.card .back{position:absolute;inset:0;border-radius:4.5%/3.3%;backface-visibility:hidden;overflow:hidden}
+.card .back{background:#0b3350 var(--bk-main) center/cover}
+.card[data-bk=legend] .back{background-image:var(--bk-legend)}
+.card[data-bk=rune] .back{background-image:var(--bk-rune)}
+.card .face{transform:rotateY(180deg);background:#111 center/cover}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card img.land{position:absolute;width:139.6%;height:71.6%;left:-19.8%;top:14.2%;transform:rotate(90deg)}
+.card .fb{position:absolute;inset:0;display:grid;place-items:center;padding:10px;text-align:center;font-weight:700;font-size:13px;background:linear-gradient(160deg,#20263d,#0c0f1c)}
+.card.hint .back{box-shadow:0 0 22px 4px var(--tc);animation:pulse 1.3s ease-in-out infinite;overflow:visible}
+@keyframes pulse{50%{box-shadow:0 0 36px 10px var(--tc)}}
+.card.hit{z-index:2}
+.card.hit .face{box-shadow:0 0 0 2px var(--tc),0 0 30px 6px var(--tc)}
+.card.big.hit{animation:pop .7s}
+@keyframes pop{30%{transform:scale(1.18)}}
+.foil:after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,transparent 20%,rgba(255,255,255,.35) 38%,rgba(120,220,255,.25) 46%,rgba(255,140,240,.25) 54%,transparent 72%);background-size:300% 300%;animation:holo 4s linear infinite;mix-blend-mode:color-dodge;pointer-events:none}
+.holo:after{background:linear-gradient(125deg,#ff004433,#ffcc0055,#33ff9955,#33ccff55,#cc33ff55,#ff004433);background-size:400% 400%;animation:holo 3s linear infinite}
+@keyframes holo{from{background-position:0 0}to{background-position:300% 300%}}
+.tag{position:absolute;left:6px;top:6px;z-index:3;font-size:11px;font-weight:800;padding:2px 7px;border-radius:99px;background:var(--tc);color:#0b0b10;pointer-events:none}
+.new{position:absolute;right:6px;top:6px;z-index:3;font-size:10px;font-weight:800;padding:2px 6px;border-radius:99px;background:#fff;color:#000;pointer-events:none}
+.pr{position:absolute;left:6px;bottom:6px;z-index:3;font-size:12px;font-weight:800;padding:1px 7px;border-radius:99px;background:#0b2a1acc;color:#7dffb3;border:1px solid #7dffb355;pointer-events:none}
+.pr.hi{background:#3a2a00e6;color:#ffd24a;border-color:#ffd24a88}
+.qty{position:absolute;right:6px;bottom:6px;z-index:3;font-size:12px;font-weight:800;padding:1px 7px;border-radius:99px;background:#000c;color:#fff;border:1px solid #fff4}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px}
+/* summary */
+.sum h3{font-size:20px;margin:26px 0 12px}
+.best{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(45%,170px),1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,112px),1fr));gap:10px}
+.grid .card,.best .card{opacity:1;transform:none;animation:rise .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+.grid .card .in3,.best .card .in3{transform:none;transition:none}
+.grid .card .face,.best .card .face{transform:none}
+.grid .card .back,.best .card .back{display:none}
+.tiers{display:grid;gap:8px;margin-top:10px}
+.trow{display:grid;grid-template-columns:120px 1fr 48px;gap:10px;align-items:center;font-size:14px}
+.trow .tb{height:14px;border-radius:99px;background:var(--line);overflow:hidden}
+.trow .tb i{display:block;height:100%;background:var(--tc);border-radius:99px}
+.trow b{text-align:right}
+.kpis{display:flex;flex-wrap:wrap;gap:12px}
+.kpi{flex:1 1 140px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg2)}
+.kpi b{display:block;font-size:30px;font-family:Cinzel,serif}
+.kpi span{color:var(--mute);font-size:13px}
+/* collection */
+.colhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.colhead h2{margin-right:auto;font-size:26px}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:8px 12px;font-size:16px}
+.prog{height:18px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 18px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#fff3);transition:width .6s}
+.miss{filter:grayscale(1) brightness(.35)}
+.miss:hover{filter:grayscale(.6) brightness(.7)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:13px}
+.scroll{overflow-x:auto}
+.card-note{color:var(--mute);font-size:13px}
+.box{padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);margin-bottom:16px}
+.box p{margin:.4em 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--tc);margin-right:6px;vertical-align:middle}
+a{color:var(--acc)}
+/* overlays */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:39;opacity:0;background:radial-gradient(circle,var(--fc,#fff) 0,transparent 70%);transition:opacity .25s}
+#banner{position:fixed;left:50%;top:38%;z-index:41;pointer-events:none;transform:translate(-50%,-50%) scale(.6);opacity:0;font-family:Cinzel,serif;font-weight:800;font-size:clamp(30px,7vw,72px);color:#fff;text-shadow:0 0 24px var(--fc),0 0 60px var(--fc);white-space:nowrap;transition:all .35s cubic-bezier(.2,.9,.3,1.3)}
+#banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+body.quake main{animation:quake .5s}
+@keyframes quake{20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,3px)}80%{transform:translate(3px,-2px)}}
+#zoom{position:fixed;inset:0;z-index:50;background:#000d;display:none;place-items:center;padding:20px}
+#zoom.on{display:grid}
+#zoom .zc{display:flex;flex-wrap:wrap;gap:22px;align-items:center;justify-content:center;max-width:900px}
+#zoom img{max-height:78vh;max-width:min(92vw,520px);border-radius:16px;box-shadow:0 0 60px var(--tc)}
+#zoom img.land{max-width:min(92vw,720px)}
+#zoom .zi{max-width:300px}
+#zoom .zi h3{font-size:26px;margin-bottom:8px}
+#zoom .zi p{margin:4px 0;color:var(--mute)}
+#zoom .x{position:absolute;top:14px;right:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--acc);padding:10px 18px;border-radius:12px;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line);padding:22px 0 40px}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px}
+@media(max-width:640px){header{position:static}nav button{padding:6px 10px;min-height:40px;font-size:14px}header .wrap{gap:8px}.pack{width:180px;height:282px}.arena{min-height:380px}.logo b{font-size:18px}.ctl input[type=range]{display:none}.go{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo"><i></i><b>Rift Pack Opener</b></div>
+  <nav id="tabs">
+    <button data-v="open" class="on">Open packs</button>
+    <button data-v="col">Collection</button>
+    <button data-v="stats">Stats</button>
+    <button data-v="odds">Odds and guarantees</button>
+  </nav>
+  <div class="ctl">
+    <button id="snd" title="Sound on or off" aria-label="Sound">Sound on</button>
+    <input id="vol" type="range" min="0" max="1" step="0.05" value="0.7" aria-label="Volume">
+  </div>
+</div></header>
+
+<main class="wrap">
+<section id="v-open" class="view act">
+  <div id="pick">
+    <h1 style="font-size:clamp(30px,5vw,48px);margin-bottom:6px">Choose a set</h1>
+    <p class="hint" style="margin:0 0 18px">Every Riftbound main set, with real cards from the official card gallery.</p>
+    <div class="sets" id="sets"></div>
+    <div class="panel">
+      <span style="font-weight:700">How many packs?</span>
+      <div class="chips" id="qty"></div>
+      <label>Custom <input id="qtyc" type="number" min="1" max="480" value="24"></label>
+      <label title="Every 24-pack box gets at least 2 alt-art showcase cards"><input type="checkbox" id="guar" checked> Box guarantees</label>
+      <label><input type="checkbox" id="hints"> Rare glow before flip</label>
+      <label><input type="checkbox" id="fast"> Fast animations</label>
+      <button class="pri go" id="go">Open packs</button>
+    </div>
+    <p class="hint">Tip: press <span class="kbd">Space</span> to tear or flip the next card, <span class="kbd">F</span> to flip the whole pack, <span class="kbd">A</span> to open everything that's left.</p>
+  </div>
+  <div id="stage">
+    <div class="bar">
+      <h2 id="stTitle">Opening</h2>
+      <span class="cnt" id="stCnt"></span>
+      <button id="bFlip">Flip all cards</button>
+      <button id="bNext">Next pack</button>
+      <button class="pri" id="bAll">Open all packs</button>
+      <button id="bQuit">Back</button>
+    </div>
+    <div class="arena" id="arena"></div>
+  </div>
+  <div id="sum" class="sum" style="display:none"></div>
+</section>
+
+<section id="v-col" class="view">
+  <div class="colhead"><h2>Collection</h2>
+    <select id="cSet" aria-label="Set"></select>
+    <select id="cFil" aria-label="Filter"><option value="all">All cards</option><option value="own">Owned</option><option value="miss">Missing</option></select>
+    <select id="cTier" aria-label="Rarity"><option value="">Every rarity</option></select>
+  </div>
+  <div id="cProg"></div>
+  <div class="grid" id="cGrid"></div>
+</section>
+
+<section id="v-stats" class="view"><div id="stBody"></div></section>
+
+<section id="v-odds" class="view"><div id="oddsBody"></div></section>
+</main>
+
+<footer><div class="wrap">Fan-made simulator, not affiliated with or endorsed by Riot Games. Card images and names belong to Riot Games and load from the official Riftbound card gallery. Prices are TCGplayer market prices. Pull rates follow Riot's published Origins rates and community estimates for later sets; see the Odds tab. Your collection is saved in this browser only.</div></footer>
+
+<canvas id="fx"></canvas><div id="flash"></div><div id="banner"></div>
+<div id="zoom" role="dialog" aria-modal="true"><button class="x" id="zx">Close</button><div class="zc" id="zc"></div></div>
+<div class="toast" id="toast"></div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script id="assets" type="application/json">__ASSETS__</script>
+<script id="prices" type="application/json">__PRICES__</script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RAW=JSON.parse($('#data').textContent);
+const AS=JSON.parse($('#assets').textContent);
+// TCGplayer market prices: built-in snapshot, replaced by a fresher copy from PRICE_URL when one is set
+const PRICE_URL='__PRICE_URL__';
+let PR=JSON.parse($('#prices').textContent);
+try{const c=JSON.parse(localStorage.getItem('riftPackOpener.prices'));if(c&&c.date>PR.date)PR=c}catch(e){}
+const price=x=>{const p=PR.p[x.c.code];if(!p)return null;return x.foil?(p[1]??p[0]):(p[0]??p[1])};
+const usd=v=>v==null?'–':'$'+(v>=1000?Math.round(v).toLocaleString('en-US'):v.toFixed(2));
+const sumP=xs=>xs.reduce((a,x)=>a+(price(x)||0),0);
+const prDate=()=>new Date(PR.date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+for(const k of ['main','legend','rune'])document.documentElement.style.setProperty('--bk-'+k,`url("${AS['back_'+k]}")`);
+const PRE='https://cmsassets.rgpub.io/sanity/images/dsfx7636/game_data_live/';
+const SETS=[
+ {id:'OGN',name:'Origins',date:'Oct 31, 2025',c:'#c9a24a',c2:'#3b2a0c'},
+ {id:'SFD',name:'Spiritforged',date:'Feb 13, 2026',c:'#2fc4b2',c2:'#0b2f3a'},
+ {id:'UNL',name:'Unleashed',date:'May 8, 2026',c:'#e0533a',c2:'#3a0c0c'},
+ {id:'VEN',name:'Vendetta',date:'Jul 31, 2026',c:'#9b5cf0',c2:'#1d0b3a'},
+ {id:'RAD',name:'Radiance',date:'Oct 23, 2026',c:'#ffc94a',c2:'#5a1f4a'}];
+const TN={C:'Common',U:'Uncommon',R:'Rare',E:'Epic',A:'Alt-art showcase',O:'Overnumbered',S:'Signature',X:'Ultimate',N:'Rune',NA:'Alt-art rune',T:'Token'};
+const RANK={X:10,S:9,O:8,A:7,NA:6,E:5,R:4,U:2,C:1,N:0,T:0};
+const TORDER=['X','S','O','A','NA','E','R','U','C','N','T'];
+// cards
+const ALL={},BY={};
+for(const s of SETS){BY[s.id]={};for(const r of RAW[s.id]||[]){const c={code:r[0],name:r[1],t:r[2],type:r[3],dom:r[4],img:r[5],land:r[6],set:s.id};ALL[c.code]=c;(BY[s.id][c.t]=BY[s.id][c.t]||[]).push(c)}}
+const imgUrl=(c,small)=>c.img.startsWith('http')?c.img:PRE+c.img+(small?'?w=420&fm=webp&accountingTag=RB':'?accountingTag=RB');
+// storage
+const KEY='riftPackOpener.v1';
+let DB={col:{},stats:{},best:[],settings:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.col)DB=Object.assign(DB,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
+const ST=DB.settings;
+ST.vol??=0.7;ST.mute??=false;ST.guar??=true;ST.hints??=false;ST.fast??=false;ST.set??='OGN';ST.qty??=24;
+
+// ---------- sound (all synthesized) ----------
+let AC=null,MG=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.connect(AC.destination)}catch(e){return null}}
+ if(AC.state==='suspended')AC.resume();MG.gain.value=ST.mute?0:ST.vol;return AC}
+function noise(d){const a=ac(),b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;return s}
+function env(g,t,a,d,v){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
+function tone(f,t,d,type='sine',v=.2,to){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);env(g,t,.01,d,v);o.connect(g).connect(MG);o.start(t);o.stop(t+d+.05)}
+const SFX={
+ tear(){const a=ac();if(!a)return;const t=a.currentTime,s=noise(.5),f=a.createBiquadFilter(),g=a.createGain();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(700,t);f.frequency.exponentialRampToValueAtTime(5200,t+.42);env(g,t,.02,.45,.55);s.connect(f).connect(g).connect(MG);s.start(t);
+  for(let i=0;i<7;i++){const n=noise(.03),h=a.createBiquadFilter(),gg=a.createGain();h.type='highpass';h.frequency.value=2500;const tt=t+.05+i*.055+Math.random()*.02;env(gg,tt,.003,.03,.25);n.connect(h).connect(gg).connect(MG);n.start(tt)}},
+ deal(i){const a=ac();if(!a)return;const t=a.currentTime,s=noise(.12),f=a.createBiquadFilter(),g=a.createGain();f.type='bandpass';f.frequency.setValueAtTime(1800+i*60,t);f.Q.value=.8;env(g,t,.01,.1,.12);s.connect(f).connect(g).connect(MG);s.start(t)},
+ flip(){const a=ac();if(!a)return;const t=a.currentTime,s=noise(.09),f=a.createBiquadFilter(),g=a.createGain();f.type='highpass';f.frequency.setValueAtTime(1200,t);f.frequency.linearRampToValueAtTime(4000,t+.08);env(g,t,.005,.08,.3);s.connect(f).connect(g).connect(MG);s.start(t);tone(420,t+.03,.05,'triangle',.06)},
+ hit(tier){const a=ac();if(!a)return;const t=a.currentTime;
+  const arp=(ns,step,type,v,d)=>ns.forEach((n,i)=>tone(n,t+i*step,d,type,v));
+  if(tier==='R')arp([660,880],.08,'triangle',.18,.35);
+  else if(tier==='E')arp([523,659,784,1046],.07,'triangle',.18,.6);
+  else if(tier==='A'||tier==='NA'){arp([784,988,1175,1568,1976],.06,'sine',.16,.9);arp([1568,1976,2349],.12,'sine',.05,.5)}
+  else if(tier==='O'||tier==='S'||tier==='X'){tone(110,t,1.2,'sawtooth',.25,45);const s=noise(1.2),f=a.createBiquadFilter(),g=a.createGain();f.type='lowpass';f.frequency.value=500;env(g,t,.01,1.1,.5);s.connect(f).connect(g).connect(MG);s.start(t);
+   [392,494,587,784].forEach(n=>tone(n,t+.25,1.6,'sawtooth',.06));arp([784,988,1175,1568,1976,2349],.07,'triangle',.12,1);if(tier!=='O')arp([1046,1318,1568,2093],.1,'sine',.1,1.4)}},
+ click(){const a=ac();if(!a)return;tone(900,a.currentTime,.04,'square',.04)}
+};
+
+// ---------- pack generation ----------
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function pool(set,t){return BY[set][t]||[]}
+function pickU(set,t,used){const p=pool(set,t).filter(c=>!used.has(c.code));const c=rnd(p.length?p:pool(set,t));used.add(c.code);return c}
+// rare slot odds (per slot; 2 slots per pack)
+const RS=[['X',1/8000],['S',1/720],['O',1/144],['A',1/24],['E',1/8]];
+// Radiance: one slot is Rare or Epic only, the other carries all the upgrades (Riot's Radiance overview)
+const ONE_UP={RAD:1};
+function rareSlot(set,i){if(ONE_UP[set]){if(i===0)return Math.random()<1/8?'E':'R';const r=Math.random();let acc=0;for(const [t,p] of RS){acc+=t==='E'?p:p*2;if(r<acc&&pool(set,t).length)return t}return 'R'}
+ let r=Math.random(),acc=0;for(const [t,p] of RS){acc+=p;if(r<acc&&pool(set,t).length)return t}return 'R'}
+const OVN=new Set(['O','S','X']);
+function makePack(set){
+ const used=new Set(),out=[];const add=(c,foil)=>out.push({c,foil:!!foil});
+ for(let i=0;i<7;i++)add(pickU(set,'C',used));
+ for(let i=0;i<3;i++)add(pickU(set,'U',used));
+ // rune / token slot
+ if(pool(set,'N').length){if(pool(set,'NA').length&&Math.random()<1/24)add(rnd(pool(set,'NA')),1);else add(rnd(pool(set,'N')),Math.random()<1/6)}
+ else if(pool(set,'T').length)add(rnd(pool(set,'T')),Math.random()<1/6);
+ else add(rnd(pool('OGN','N')),Math.random()<1/6);
+ // foil slot
+ const f=Math.random(),ft=f<.04?'E':f<.14?'R':f<.44?'U':'C';add(pickU(set,ft,used),1);
+ // two rare-or-better slots
+ for(let i=0;i<2;i++){const t=rareSlot(set,i);add(pickU(set,t,used),RANK[t]>=5)}
+ return out;
+}
+function makePacks(set,n){
+ const ps=[];for(let i=0;i<n;i++)ps.push(makePack(set));
+ // a booster box never holds more than 1 overnumbered card (incl. signature and Ultimate)
+ for(let b=0;b<n;b+=24){let seen=0;for(const p of ps.slice(b,b+24))for(let k=0;k<p.length;k++)if(OVN.has(p[k].c.t)){if(seen++)p[k]={c:rnd(pool(set,'R')),foil:false}}}
+ if(ST.guar){for(let b=0;b+24<=n;b+=24){const box=ps.slice(b,b+24);let alts=box.flat().filter(x=>x.c.t==='A').length;
+  const order=[...box.keys()].sort(()=>Math.random()-.5);
+  for(const i of order){if(alts>=2)break;const p=box[i],k=p.findIndex((x,j)=>j>=p.length-2&&x.c.t==='R');if(k>=0){p[k]={c:rnd(pool(set,'A')),foil:true};alts++}}}}
+ return ps;
+}
+
+// ---------- state ----------
+let S=null; // session {set,packs,idx,cards:[],stage}
+const setObj=id=>SETS.find(s=>s.id===id);
+function theme(id){const s=setObj(id);document.documentElement.style.setProperty('--acc',s.c);document.documentElement.style.setProperty('--sc',s.c);document.documentElement.style.setProperty('--sc2',s.c2)}
+function record(pack,set){
+ const st=DB.stats[set]=DB.stats[set]||{packs:0,cards:0,t:{}};st.packs++;
+ for(const x of pack){x.isNew=!DB.col[x.c.code];DB.col[x.c.code]=(DB.col[x.c.code]||0)+1;st.cards++;st.t[x.c.t]=(st.t[x.c.t]||0)+1;
+  if(RANK[x.c.t]>=6)DB.best.unshift({code:x.c.code,foil:x.foil,at:Date.now()})}
+ DB.best=DB.best.slice(0,60);
+}
+
+// ---------- UI: set picker ----------
+function showArt(set){const a=pool(set,'A');return a.length?imgUrl(a[Math.min(2,a.length-1)],1):''}
+function renderSets(){
+ $('#sets').innerHTML=SETS.map(s=>{const n=RAW[s.id].length,owned=RAW[s.id].filter(r=>DB.col[r[0]]).length;
+  return `<button class="set${ST.set===s.id?' on':''}" data-s="${s.id}" style="--sc:${s.c}"><img src="${AS[s.id]}" alt="${esc(s.name)} booster pack"><div><h3>${esc(s.name)}</h3><small>${esc(s.date)} · ${n} cards · ${owned} owned</small></div></button>`}).join('');
+}
+$('#sets').onclick=e=>{const b=e.target.closest('.set');if(!b)return;ST.set=b.dataset.s;theme(ST.set);SFX.click();renderSets();save()};
+const QS=[[1,'1 pack'],[3,'3 packs'],[6,'6 packs'],[12,'12 packs'],[24,'Booster box (24)'],[72,'3 boxes'],[144,'Case (6 boxes)']];
+function renderQty(){$('#qty').innerHTML=QS.map(([n,l])=>`<button data-n="${n}" class="${ST.qty===n?'on':''}">${l}</button>`).join('');$('#qtyc').value=ST.qty}
+$('#qty').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.qty=+b.dataset.n;SFX.click();renderQty();save()};
+$('#qtyc').oninput=e=>{const v=Math.max(1,Math.min(480,parseInt(e.target.value)||1));ST.qty=v;$$('#qty button').forEach(b=>b.classList.toggle('on',+b.dataset.n===v));save()};
+for(const k of ['guar','hints','fast']){$('#'+k).checked=ST[k];$('#'+k).onchange=e=>{ST[k]=e.target.checked;document.body.classList.toggle('fast',ST.fast);save()}}
+$('#go').onclick=()=>start();
+
+// ---------- opening stage ----------
+const T=ms=>ST.fast?ms*.35:ms;
+const wait=ms=>new Promise(r=>setTimeout(r,T(ms)));
+function start(){
+ ac();const set=ST.set,n=ST.qty;
+ S={set,packs:makePacks(set,n),idx:0,cards:[],busy:false,cur:null};
+ $('#pick').style.display='none';$('#sum').style.display='none';$('#stage').classList.add('act');
+ $('#stTitle').textContent=setObj(set).name+(n>=24&&n%24===0?` · ${n/24} box${n>24?'es':''}`:` · ${n} pack${n>1?'s':''}`);
+ showPack();
+}
+function updBar(){const left=S.packs.length-S.idx;$('#stCnt').textContent=`Pack ${Math.min(S.idx+1,S.packs.length)} of ${S.packs.length}`+(S.cur&&S.cur.left===0?` · pack value ${usd(sumP(S.cur.pack))}`:'')+` · total ${usd(sumP(S.cards.slice(0,S.cards.length-(S.cur&&S.cur.left>0?S.cur.pack.length:0))))}`;
+ $('#bNext').disabled=!S.cur||S.cur.left>0;$('#bFlip').disabled=!S.cur||S.cur.left===0;$('#bAll').textContent=left>1||!S.cur?'Open all packs':'See results'}
+function showPack(){
+ S.cur=null;const s=setObj(S.set),left=S.packs.length-S.idx;
+ $('#arena').innerHTML=`<div class="pack" id="pk" tabindex="0" role="button" aria-label="Tear open ${esc(s.name)} booster pack"><div class="top"><img src="${AS[S.set]}" alt=""><div class="sheen"></div></div><div class="body"><img src="${AS[S.set]}" alt=""><div class="sheen"></div></div><div class="pack-tap">Tap the pack to tear it open</div></div>
+ ${left>1?`<div class="deck"><div class="mini" style="background-image:url('${AS[S.set]}')"></div>${left-1} more</div>`:''}`;
+ $('#pk').onclick=tear;updBar();
+}
+async function tear(){
+ if(S.busy||S.cur)return;S.busy=true;const pk=$('#pk');
+ pk.classList.add('shake');SFX.tear();await wait(380);pk.classList.add('torn');await wait(450);
+ const pack=S.packs[S.idx];record(pack,S.set);save();
+ S.cards.push(...pack);
+ // reveal order: commons first, rares last (like a real pack)
+ const order=pack.map((x,i)=>i);
+ for(const x of pack){const im=new Image();im.src=imgUrl(x.c,1)}
+ $('#arena').innerHTML=`<div class="cards" id="row">${order.map(i=>cardHTML(pack[i],{back:1,hint:ST.hints})).join('')}</div>`;
+ S.cur={pack,left:pack.length};
+ const els=$$('#row .card');
+ els.forEach((el,i)=>{el.onclick=()=>flip(el);setTimeout(()=>{el.classList.add('in');if(i%2===0)SFX.deal(i)},T(40+i*55))});
+ await wait(40+els.length*55+300);S.busy=false;updBar();
+}
+function cardHTML(x,o={}){
+ const c=x.c,t=c.t,fx=(t==='A'||t==='NA'||t==='O'||t==='S'||t==='X')?' holo foil':x.foil?' foil':'';
+ const show=RANK[t]>=4;
+ return `<div data-bk="${c.type==='Legend'||c.type==='Battlefield'?'legend':c.type==='Rune'?'rune':'main'}" class="card${o.back?'':' up'}${o.hint&&RANK[t]>=4?' hint':''}${o.miss?' miss':''}" data-code="${esc(c.code)}" data-t="${t}" style="--tc:var(--${t})" tabindex="0">
+ ${show&&!o.back?`<span class="tag">${esc(TN[t])}</span>`:''}${x.isNew&&!o.back&&o.newtag!==false?'<span class="new">NEW</span>':''}${o.qty?`<span class="qty">×${o.qty}</span>`:''}
+ <div class="in3"><div class="back"></div><div class="face${fx}">${(()=>{const v=price(x);return v==null?'':`<span class="pr${v>=20?' hi':''}">${usd(v)}</span>`})()}<img class="${c.land?'land':''}" src="${esc(imgUrl(c,1))}" alt="${esc(c.name)}" loading="lazy" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${esc(imgUrl(c))}'}else{this.replaceWith(Object.assign(document.createElement('div'),{className:'fb',textContent:this.alt}))}"></div></div></div>`;
+}
+function flip(el){
+ if(!el||el.classList.contains('up'))return;el.classList.add('up');el.classList.remove('hint');S.cur.left--;
+ const t=el.dataset.t,code=el.dataset.code,x=S.cur.pack.find(p=>p.c.code===code);SFX.flip();
+ if(RANK[t]>=4){const tag=document.createElement('span');tag.className='tag';tag.textContent=TN[t];el.prepend(tag)}
+ if(x&&x.isNew){const n=document.createElement('span');n.className='new';n.textContent='NEW';el.prepend(n)}
+ if(RANK[t]>=4)setTimeout(()=>celebrate(el,t),T(320));
+ updBar();
+ if(S.cur.left===0)setTimeout(updBar,50);
+ else el.onclick=()=>zoom(code);
+ if(S.cur.left===0)$$('#row .card').forEach(e=>e.onclick=()=>zoom(e.dataset.code));
+}
+function flipNext(){if(!S.cur)return;const el=$$('#row .card').find(e=>!e.classList.contains('up'));flip(el)}
+async function flipAll(){if(!S.cur||S.busy)return;S.busy=true;for(const el of $$('#row .card')){if(!el.classList.contains('up')){flip(el);await wait(RANK[el.dataset.t]>=5?520:110)}}S.busy=false}
+function nextPack(){if(!S.cur||S.cur.left>0||S.busy)return;S.idx++;if(S.idx>=S.packs.length)return summary();showPack()}
+async function openAll(){
+ if(S.busy)return;
+ if(S.cur&&S.cur.left>0){$$('#row .card').forEach(el=>{if(!el.classList.contains('up')){el.classList.add('up');S.cur.left--}})}
+ const from=S.cur?S.idx+1:S.idx;
+ for(let i=from;i<S.packs.length;i++){record(S.packs[i],S.set);S.cards.push(...S.packs[i])}
+ save();S.idx=S.packs.length;SFX.tear();summary(true);
+}
+$('#bFlip').onclick=flipAll;$('#bNext').onclick=nextPack;$('#bAll').onclick=()=>{if(S.cur&&S.cur.left===0&&S.idx===S.packs.length-1){S.idx++;summary()}else openAll()};
+$('#bQuit').onclick=()=>{if(S&&S.idx<S.packs.length){/* unopened packs are discarded */}$('#stage').classList.remove('act');$('#sum').style.display='none';$('#pick').style.display='';renderSets();S=null};
+
+// ---------- effects ----------
+const cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0;
+function sizeFx(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio}
+addEventListener('resize',sizeFx);sizeFx();
+function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=2+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,l:1,c:color,s:2+Math.random()*4})}if(!raf)raf=requestAnimationFrame(tick)}
+function tick(){cx.clearRect(0,0,cv.width,cv.height);const d=devicePixelRatio;parts=parts.filter(p=>p.l>0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.15;p.vx*=.98;p.l-=.014;cx.globalAlpha=Math.max(p.l,0);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x*d,p.y*d,p.s*d,0,7);cx.fill()}raf=parts.length?requestAnimationFrame(tick):0}
+const COL={R:'#4c8dff',E:'#b46bff',A:'#ffd24a',NA:'#5ee0ff',O:'#ff7a3d',S:'#ff5fb0',X:'#ffffff'};
+function celebrate(el,t){
+ el.classList.add('hit');if(RANK[t]>=5)el.classList.add('big');SFX.hit(t);
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+ burst(x,y,COL[t],t==='R'?18:t==='E'?40:90);
+ if(RANK[t]>=7){const f=$('#flash');f.style.setProperty('--fc',COL[t]);f.style.opacity=.55;setTimeout(()=>f.style.opacity=0,250);
+  if(RANK[t]>=8){document.body.classList.add('quake');setTimeout(()=>document.body.classList.remove('quake'),520);
+   const b=$('#banner');b.style.setProperty('--fc',COL[t]);b.textContent=TN[t]+'!';b.classList.add('on');setTimeout(()=>b.classList.remove('on'),1600);
+   for(let i=0;i<4;i++)setTimeout(()=>burst(Math.random()*innerWidth,Math.random()*innerHeight*.6,COL[t],50),200+i*220)}}
+}
+
+// ---------- summary ----------
+function group(cards){const m=new Map();for(const x of cards){const k=x.c.code+(x.foil?'*f':'');const g=m.get(k);if(g)g.n++;else m.set(k,{x,n:1})}return [...m.values()]}
+function summary(fromAll){
+ $('#stage').classList.remove('act');const el=$('#sum');el.style.display='block';
+ const cards=S.cards,packs=S.packs.length,newN=cards.filter(x=>x.isNew).length;
+ const tc={};cards.forEach(x=>tc[x.c.t]=(tc[x.c.t]||0)+1);
+ const best=cards.filter(x=>RANK[x.c.t]>=5).sort((a,b)=>RANK[b.c.t]-RANK[a.c.t]||(price(b)||0)-(price(a)||0));
+ const val=sumP(cards),sp=PR.sealed[S.set]||{},cost=packs%24===0&&sp.box?sp.box*packs/24:(sp.pack||0)*packs;
+ const rich=group([...cards].filter(x=>price(x)!=null).sort((a,b)=>price(b)-price(a))).slice(0,12);
+ const max=Math.max(...Object.values(tc));
+ const s=setObj(S.set);
+ el.innerHTML=`<div class="bar"><h2>${esc(s.name)} results</h2><button id="sAgain" class="pri">Open ${packs} more</button><button id="sBack">Change set</button></div>
+ <div class="kpis"><div class="kpi"><b>${packs}</b><span>packs opened</span></div><div class="kpi"><b>${cards.length}</b><span>cards pulled</span></div><div class="kpi"><b>${newN}</b><span>new to your collection</span></div><div class="kpi"><b>${(tc.A||0)+(tc.NA||0)+(tc.O||0)+(tc.S||0)+(tc.X||0)}</b><span>showcase-level pulls</span></div>
+ <div class="kpi" style="border-color:${val>=cost?'#3fc28f':'var(--line)'}"><b>${usd(val)}</b><span>value pulled${cost?`, vs ${usd(cost)} to buy ${packs%24===0&&sp.box?(packs/24)+' box'+(packs>24?'es':''):packs+' pack'+(packs>1?'s':'')} (${val>=cost?'profit':'loss'} ${usd(Math.abs(val-cost))})`:''}</span></div></div>
+ <p class="card-note">TCGplayer market prices as of ${esc(prDate())}. Foil prices are used for foil pulls.</p>
+ <h3>Most valuable</h3><div class="best">${rich.map(g=>cardHTML(g.x,{qty:g.n>1?g.n:0})).join('')}</div>
+ <h3>Best pulls</h3>${best.length?`<div class="best">${group(best).map(g=>cardHTML(g.x,{qty:g.n>1?g.n:0})).join('')}</div>`:'<p class="hint">No Epics or better this time. Keep ripping!</p>'}
+ <h3>By rarity</h3><div class="tiers">${TORDER.filter(t=>tc[t]).map(t=>`<div class="trow" style="--tc:var(--${t})"><span><span class="dot"></span>${TN[t]}</span><div class="tb"><i style="width:${tc[t]/max*100}%"></i></div><b>${tc[t]}</b></div>`).join('')}</div>
+ <h3>Every card</h3><div class="grid">${group([...cards].sort((a,b)=>RANK[b.c.t]-RANK[a.c.t]||a.c.code.localeCompare(b.c.code))).slice(0,600).map((g,i)=>cardHTML(g.x,{qty:g.n>1?g.n:0})).join('')}</div>`;
+ $$('#sum .card').forEach((c,i)=>{c.style.animationDelay=Math.min(i,40)*30+'ms';c.onclick=()=>zoom(c.dataset.code)});
+ $('#sAgain').onclick=()=>start();$('#sBack').onclick=()=>$('#bQuit').onclick();
+ if(fromAll&&best.length){const top=best[0].c.t;setTimeout(()=>{const c=$('#sum .best .card');if(c)celebrate(c,top)},400)}
+ renderSets();scrollTo({top:0,behavior:'smooth'});
+}
+
+// ---------- zoom ----------
+function zoom(code){const c=ALL[code];if(!c)return;const z=$('#zoom');z.style.setProperty('--tc',`var(--${c.t})`);
+ $('#zc').innerHTML=`<img class="${c.land?'land':''}" src="${esc(imgUrl(c))}" alt="${esc(c.name)}" style="${c.land?'transform:none':''}"><div class="zi"><h3>${esc(c.name)}</h3><p><span class="dot" style="--tc:var(--${c.t})"></span>${esc(TN[c.t])}</p><p>${esc(c.code)} · ${esc(setObj(c.set).name)}</p><p>${esc(c.type)}${c.dom?' · '+esc(c.dom):''}</p><p>You own ${DB.col[code]||0}</p></div>`;
+ z.classList.add('on');$('#zx').focus()}
+$('#zx').onclick=()=>$('#zoom').classList.remove('on');$('#zoom').onclick=e=>{if(e.target.id==='zoom')$('#zoom').classList.remove('on')};
+
+// ---------- collection ----------
+$('#cSet').innerHTML=SETS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+$('#cTier').innerHTML+=TORDER.map(t=>`<option value="${t}">${TN[t]}</option>`).join('');
+function renderCol(){
+ const set=$('#cSet').value,f=$('#cFil').value,tf=$('#cTier').value;
+ const list=RAW[set].map(r=>ALL[r[0]]).filter(c=>!tf||c.t===tf);
+ const main=RAW[set].map(r=>ALL[r[0]]).filter(c=>c.t!=='T'&&c.t!=='N');
+ const own=main.filter(c=>DB.col[c.code]).length;
+ const per=TORDER.filter(t=>t!=='T'&&t!=='N'&&pool(set,t).length).map(t=>{const p=pool(set,t),o=p.filter(c=>DB.col[c.code]).length;return `<div class="trow" style="--tc:var(--${t})"><span><span class="dot"></span>${TN[t]}</span><div class="tb"><i style="width:${o/p.length*100}%"></i></div><b>${o}/${p.length}</b></div>`}).join('');
+ const cval=RAW[set].reduce((a,r)=>a+(DB.col[r[0]]||0)*(price({c:ALL[r[0]]})||0),0);
+ $('#cProg').innerHTML=`<p style="margin:0"><b>${own} of ${main.length}</b> collectible cards (${Math.round(own/main.length*100)}%) · worth about <b>${usd(cval)}</b> at TCGplayer market (non-foil, ${esc(prDate())})</p><div class="prog"><i style="width:${own/main.length*100}%"></i></div><div class="tiers" style="margin-bottom:20px">${per}</div>`;
+ const shown=list.filter(c=>f==='all'||(f==='own')===!!DB.col[c.code]);
+ $('#cGrid').innerHTML=shown.length?shown.map(c=>cardHTML({c},{qty:DB.col[c.code]||0,miss:!DB.col[c.code],newtag:false})).join(''):'<p class="hint">Nothing here yet.</p>';
+ $$('#cGrid .card').forEach(e=>e.onclick=()=>zoom(e.dataset.code));
+}
+['cSet','cFil','cTier'].forEach(id=>$('#'+id).onchange=renderCol);
+
+// ---------- stats ----------
+function renderStats(){
+ const rows=SETS.map(s=>{const st=DB.stats[s.id];if(!st)return '';return `<tr><td><b>${esc(s.name)}</b></td><td>${st.packs}</td><td>${st.cards}</td><td>${st.t.E||0}</td><td>${(st.t.A||0)+(st.t.NA||0)}</td><td>${st.t.O||0}</td><td>${st.t.S||0}</td><td>${st.t.X||0}</td></tr>`}).join('');
+ const tot=Object.values(DB.stats).reduce((a,s)=>a+s.packs,0);
+ const best=DB.best.slice(0,18).map(b=>({c:ALL[b.code],foil:b.foil})).filter(x=>x.c);
+ $('#stBody').innerHTML=`<div class="colhead"><h2>Your stats</h2><button id="rst">Reset everything</button></div>
+ <div class="kpis" style="margin-bottom:22px"><div class="kpi"><b>${tot}</b><span>packs opened</span></div><div class="kpi"><b>${Object.keys(DB.col).length}</b><span>different cards owned</span></div><div class="kpi"><b>${Object.values(DB.col).reduce((a,b)=>a+b,0)}</b><span>cards in total</span></div><div class="kpi"><b>${(tot/24).toFixed(1)}</b><span>boxes' worth</span></div><div class="kpi"><b>${usd(Object.entries(DB.col).reduce((a,[k,n])=>a+n*(ALL[k]?price({c:ALL[k]})||0:0),0))}</b><span>collection value (non-foil, ${esc(prDate())})</span></div></div>
+ ${rows?`<div class="scroll box"><table><thead><tr><th>Set</th><th>Packs</th><th>Cards</th><th>Epics</th><th>Alt arts</th><th>Overnumbered</th><th>Signatures</th><th>Ultimates</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="hint">Open some packs and your numbers show up here.</p>'}
+ ${best.length?`<h3 style="margin:22px 0 12px;font-size:20px">Recent big pulls</h3><div class="grid">${best.map(x=>cardHTML(x,{newtag:false})).join('')}</div>`:''}`;
+ $$('#stBody .card').forEach(e=>e.onclick=()=>zoom(e.dataset.code));
+ $('#rst').onclick=e=>{if(e.target.dataset.sure){DB.col={};DB.stats={};DB.best=[];save();renderStats();toast('Collection and stats cleared')}else{e.target.dataset.sure=1;e.target.textContent='Tap again to erase your collection';setTimeout(()=>{if(e.target.isConnected){delete e.target.dataset.sure;e.target.textContent='Reset everything'}},3500)}};
+}
+
+// ---------- odds ----------
+function renderOdds(){
+ const pct=p=>(p*100<1?(p*100).toFixed(2):(p*100).toFixed(1))+'%';
+ const packP=p=>1-(1-p)**2;
+ const counts=SETS.map(s=>`<tr><td><b>${esc(s.name)}</b></td>${['C','U','R','E','A','O','S','X'].map(t=>`<td>${pool(s.id,t).length||'–'}</td>`).join('')}</tr>`).join('');
+ $('#oddsBody').innerHTML=`<h2 style="font-size:28px;margin-bottom:14px">What's in a pack</h2>
+ <div class="box"><p>Every simulated booster pack follows Riot's published layout: <b>7 Commons, 3 Uncommons, 1 foil card (Common to Epic), 2 Rare-or-better cards, and 1 Rune or Token</b>. A booster box holds <b>24 packs</b>.</p>
+ <p class="card-note">Rare-or-better slots can upgrade to Epic, alt-art showcase, overnumbered, signature or Ultimate. In Radiance, Riot changed the layout: one slot is Rare or Epic only and the other carries every upgrade, so the app does the same. Vendetta and Radiance special alt arts (Crystal Rose, K/DA) share the alt-art rate, as Riot describes.</p></div>
+ <h3 style="margin:22px 0 12px;font-size:20px">Odds used in this app</h3>
+ <div class="scroll box"><table><thead><tr><th>Pull</th><th>Per pack</th><th>Per 24-pack box</th><th>Basis</th></tr></thead><tbody>
+ <tr><td><span class="dot" style="--tc:var(--E)"></span>Epic</td><td>${pct(packP(1/8))}</td><td>about 6</td><td>Riot: "about 1 in every 4 packs" (Origins)</td></tr>
+ <tr><td><span class="dot" style="--tc:var(--A)"></span>Alt-art showcase</td><td>${pct(packP(1/24))}</td><td>about 2, at least 2 with box guarantees on</td><td>Riot: "roughly 2 per box"</td></tr>
+ <tr><td><span class="dot" style="--tc:var(--O)"></span>Overnumbered</td><td>${pct(packP(1/144))}</td><td>about 1 in 3 boxes, never more than 1 per box</td><td>Riot: "roughly one per three boxes"</td></tr>
+ <tr><td><span class="dot" style="--tc:var(--S)"></span>Signature overnumbered</td><td>${pct(packP(1/720))}</td><td>about 1 in 30 boxes</td><td>Riot: about 1 in 10 overnumbers is signed</td></tr>
+ <tr><td><span class="dot" style="--tc:var(--X)"></span>Ultimate (Unleashed, Radiance)</td><td>${pct(packP(1/8000))}</td><td>about 1 in 167 boxes</td><td>Riot: under 0.1% (Unleashed), 1 in 4,000 packs reported for Radiance</td></tr>
+ <tr><td><span class="dot" style="--tc:var(--R)"></span>Foil slot upgrade</td><td>Rare 10%, Epic 4%</td><td>about 2 Rares, 1 Epic</td><td>Estimate. Riot only says it "can upgrade"</td></tr>
+ <tr><td><span class="dot" style="--tc:var(--NA)"></span>Alt-art rune (Origins, Radiance)</td><td>4.2%</td><td>about 1</td><td>Estimate. Riot: "very rarely"</td></tr>
+ <tr><td><span class="dot" style="--tc:var(--N)"></span>Foil rune or token</td><td>16.7%</td><td>about 4</td><td>Estimate. Riot: "occasionally"</td></tr>
+ </tbody></table></div>
+ <h3 style="margin:22px 0 12px;font-size:20px">Box guarantees</h3>
+ <div class="box"><p>Riot does not publish hard box guarantees; its rates are averages across the print run. Box collation still follows two rules that the app always applies to every 24 packs: <b>no more than 1 overnumbered card per box</b> (signatures and Ultimates count), and alt arts spread across boxes. Box openers consistently find at least 2 alt-art showcases per box, so with <b>Box guarantees</b> on, every full box includes at least 2.</p>
+ <p class="card-note">Riot hasn't published separate rates for Spiritforged, Vendetta and Radiance, so the app uses the Origins rates, which match community box-opening counts for those sets.</p></div>
+ <h3 style="margin:22px 0 12px;font-size:20px">Cards in each set</h3>
+ <div class="scroll box"><table><thead><tr><th>Set</th><th>Common</th><th>Uncommon</th><th>Rare</th><th>Epic</th><th>Alt art</th><th>Overnum.</th><th>Signature</th><th>Ultimate</th></tr></thead><tbody>${counts}</tbody></table></div>
+ <div class="box"><p><b>Prices</b></p><p>Card prices are TCGplayer market prices for ${Object.keys(PR.p).length.toLocaleString()} cards, as of ${esc(prDate())}, read through <a href="https://tcgcsv.com">TCGCSV</a>, which mirrors TCGplayer's catalog daily. Foil pulls use the foil price when TCGplayer lists one.</p></div>
+ <div class="box"><p><b>Sources</b></p>
+ <p><a href="https://playriftbound.com/en-us/news/announcements/collectability-in-riftbound-origins/">Collectability in Riftbound: Origins</a> (Riot)</p>
+ <p><a href="https://playriftbound.com/en-us/news/announcements/the-unleashed-overview/">The Unleashed Overview</a>, <a href="https://playriftbound.com/en-us/news/announcements/the-vendetta-overview/">The Vendetta Overview</a> and <a href="https://playriftbound.com/en-us/news/announcements/the-radiance-overview/">The Radiance Overview</a> (Riot)</p>
+ <p><a href="https://riftbound.gg/riftbound-card-rarity-guide-pull-rates/">Riftbound rarity guide and pull rates</a> (riftbound.gg)</p>
+ <p><a href="https://tcgtalk.com/guides/radiance-riftbound-pull-rates-box-opening">Radiance pull rates</a> (TCGTalk)</p>
+ <p><a href="https://playriftbound.com/en-us/card-gallery/">Official card gallery</a>, card list as of December 15, 2026</p></div>`;
+}
+
+// ---------- nav, keys, misc ----------
+function go(v){$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$$('.view').forEach(s=>s.classList.toggle('act',s.id==='v-'+v));
+ if(v==='col'){$('#cSet').value=ST.set;renderCol()}if(v==='stats')renderStats();if(v==='odds')renderOdds();if(v==='open'&&!S)renderSets()}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){SFX.click();go(b.dataset.v)}};
+function sndUI(){$('#snd').textContent=ST.mute?'Sound off':'Sound on';$('#snd').classList.toggle('on',!ST.mute);$('#vol').value=ST.vol;if(MG)MG.gain.value=ST.mute?0:ST.vol}
+$('#snd').onclick=()=>{ST.mute=!ST.mute;sndUI();save();if(!ST.mute)SFX.hit('R')};
+$('#vol').oninput=e=>{ST.vol=+e.target.value;ST.mute=false;sndUI();save()};
+$('#vol').onchange=()=>SFX.flip();
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
+addEventListener('keydown',e=>{
+ if($('#zoom').classList.contains('on')){if(e.key==='Escape')$('#zoom').classList.remove('on');return}
+ if(!S||!$('#stage').classList.contains('act')||/INPUT|SELECT/.test(e.target.tagName))return;
+ const k=e.key.toLowerCase();
+ if(k===' '||k==='enter'){e.preventDefault();if(!S.cur)tear();else if(S.cur.left>0)flipNext();else if(S.idx<S.packs.length-1)nextPack();else{S.idx++;summary()}}
+ else if(k==='f')flipAll();else if(k==='a')openAll();else if(k==='n')nextPack();
+});
+theme(ST.set);renderSets();renderQty();sndUI();
+if(PRICE_URL&&!PRICE_URL.startsWith('__')){const today=new Date().toLocaleDateString('en-CA');let last='';try{last=localStorage.getItem('riftPackOpener.pricesChecked')}catch(e){}
+ const url=location.protocol.startsWith('http')&&!location.hostname.endsWith('claude.ai')?'prices.json':PRICE_URL;
+ if(last!==today)fetch(url,{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.p&&d.date>=PR.date){PR=d;try{localStorage.setItem('riftPackOpener.prices',JSON.stringify(d));localStorage.setItem('riftPackOpener.pricesChecked',today)}catch(e){}toast('Prices updated to '+prDate())}}).catch(()=>{})}
+}
+</script>
+</body>
+</html>
